@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xeno Mini CRM</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a0f; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #1e1e28; border: 1px solid #2a2a3a; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: 500; }
+    .btn-primary { background: #8b5cf6; color: white; }
+    .btn-primary:hover { background: #7c3aed; }
+    .nav-item { padding: 12px 16px; border-radius: 8px; cursor: pointer; margin: 4px 0; }
+    .nav-item:hover { background: #1a1a24; }
+    .nav-item.active { background: #8b5cf6; color: white; }
+    .stat-card { background: #1e1e28; border: 1px solid #2a2a3a; border-radius: 12px; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #2a2a3a; }
+    th { color: #71717a; font-size: 12px; text-transform: uppercase; }
+    input, select, textarea { width: 100%; padding: 10px; background: #1a1a24; border: 1px solid #2a2a3a; border-radius: 8px; color: #f4f4f5; margin-bottom: 12px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; }
+    .badge-whatsapp { background: rgba(37,211,102,0.2); color: #25D366; }
+    .badge-sms { background: rgba(255,107,107,0.2); color: #FF6B6B; }
+    .badge-email { background: rgba(74,144,217,0.2); color: #4A90D9; }
+    .badge-success { background: rgba(34,197,94,0.2); color: #22c55e; }
+    .badge-warning { background: rgba(245,158,11,0.2); color: #f59e0b; }
+    .badge-info { background: rgba(59,130,246,0.2); color: #3b82f6; }
+    input, button { font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    // API URL - update if different
+    const API = 'http://localhost:3001/api';
+    const { useState, useEffect } = React;
+
+    function App() {
+      const [view, setView] = useState('dashboard');
+      const views = ['Dashboard', 'Customers', 'Orders', 'Segments', 'Campaigns', 'Analytics'];
+      return (
+        <div style={{display:'flex', minHeight:'100vh'}}>
+          <aside style={{width:240, background:'#12121a', padding:20, borderRight:'1px solid #2a2a3a'}}>
+            <h1 style={{fontSize:24, fontWeight:700, marginBottom:30, color:'#8b5cf6'}}>Xeno CRM</h1>
+            <nav>
+              {views.map(v => (
+                <div key={v} className={'nav-item ' + (view === v.toLowerCase() ? 'active' : '')} onClick={() => setView(v.toLowerCase())}>
+                  {v}
+                </div>
+              ))}
+            </nav>
+          </aside>
+          <main style={{flex:1, padding:30}}>
+            {view === 'dashboard' && <Dashboard />}
+            {view === 'customers' && <Customers />}
+            {view === 'orders' && <Orders />}
+            {view === 'segments' && <Segments />}
+            {view === 'campaigns' && <Campaigns />}
+            {view === 'analytics' && <Analytics />}
+          </main>
+        </div>
+      );
+    }
+
+    function Dashboard() {
+      const [stats, setStats] = useState(null);
+      useEffect(() => { fetch(API+'/analytics/overview').then(r => r.json()).then(setStats); }, []);
+      if (!stats) return <div>Loading...</div>;
+      return (
+        <div>
+          <h2 style={{fontSize:28, fontWeight:700, marginBottom:20}}>Dashboard</h2>
+          <div style={{display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:20, marginBottom:30}}>
+            <div className="stat-card"><div style={{fontSize:32, fontWeight:700}}>{stats.totalCustomers}</div><div style={{color:'#71717a'}}>Customers</div></div>
+            <div className="stat-card"><div style={{fontSize:32, fontWeight:700}}>{stats.totalOrders}</div><div style={{color:'#71717a'}}>Orders</div></div>
+            <div className="stat-card"><div style={{fontSize:32, fontWeight:700, color:'#22c55e'}}>${stats.totalRevenue}</div><div style={{color:'#71717a'}}>Revenue</div></div>
+            <div className="stat-card"><div style={{fontSize:32, fontWeight:700}}>{stats.activeCampaigns}</div><div style={{color:'#71717a'}}>Campaigns</div></div>
+          </div>
+        </div>
+      );
+    }
+
+    function Customers() {
+      const [customers, setCustomers] = useState([]);
+      useEffect(() => { fetch(API+'/customers').then(r => r.json()).then(setCustomers); }, []);
+      return (
+        <div>
+          <h2 style={{fontSize:28, fontWeight:700, marginBottom:20}}>Customers ({customers.length})</h2>
+          <div className="card">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Channel</th><th>Spend</th><th>Orders</th></tr></thead>
+              <tbody>
+                {customers.map(c => (
+                  <tr key={c.id}>
+                    <td>{c.name}</td>
+                    <td>{c.email}</td>
+                    <td><span className={'badge badge-' + c.channel_preference}>{c.channel_preference}</span></td>
+                    <td>${c.total_spend}</td>
+                    <td>{c.order_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function Orders() {
+      const [orders, setOrders] = useState([]);
+      useEffect(() => { fetch(API+'/orders').then(r => r.json()).then(setOrders); }, []);
+      return (
+        <div>
+          <h2 style={{fontSize:28, fontWeight:700, marginBottom:20}}>Orders ({orders.length})</h2>
+          <div className="card">
+            <table>
+              <thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Date</th></tr></thead>
+              <tbody>
+                {orders.slice(0,20).map(o => (
+                  <tr key={o.id}>
+                    <td style={{fontFamily:'monospace', fontSize:12}}>{o.id.slice(0,8)}</td>
+                    <td>{o.customer_name}</td>
+                    <td style={{color:'#22c55e', fontWeight:600}}>${o.total}</td>
+                    <td>{new Date(o.created_at).toLocaleDateString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function Segments() {
+      const [segments, setSegments] = useState([]);
+      const [aiMsg, setAiMsg] = useState('');
+      useEffect(() => { fetch(API+'/segments').then(r => r.json()).then(setSegments); }, []);
+      
+      const createSegment = async () => {
+        const name = prompt('Segment name:');
+        if(name) {
+          await fetch(API+'/segments', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({name, description:'Custom segment', criteria:{min_spend:500}})
+          });
+          fetch(API+'/segments').then(r => r.json()).then(setSegments);
+        }
+      };
+
+      const askAI = async () => {
+        const res = await fetch(API+'/ai/chat', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({message:'suggest segments'})
+        });
+        const data = await res.json();
+        setAiMsg(data.response);
+      };
+
+      return (
+        <div>
+          <h2 style={{fontSize:28, fontWeight:700, marginBottom:20}}>Segments</h2>
+          <div style={{marginBottom:20}}>
+            <button className="btn btn-primary" onClick={createSegment}>+ Create Segment</button>
+            <button className="btn btn-primary" style={{marginLeft:10}} onClick={askAI}>🤖 AI Suggest</button>
+          </div>
+          {aiMsg && <div className="card" style={{marginBottom:20, background:'#2a1a4a'}}>{aiMsg}</div>}
+          <div style={{display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:20}}>
+            {segments.map(s => (
+              <div key={s.id} className="card">
+                <h3 style={{fontSize:18, fontWeight:600}}>{s.name}</h3>
+                <p style={{color:'#71717a', marginBottom:10}}>{s.description}</p>
+                <div style={{fontSize:24, fontWeight:700}}>{s.customer_count}<span style={{fontSize:14, fontWeight:400, marginLeft:8}}>customers</span></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function Campaigns() {
+      const [campaigns, setCampaigns] = useState([]);
+      useEffect(() => { fetch(API+'/campaigns').then(r => r.json()).then(setCampaigns); }, []);
+
+      const createCampaign = async () => {
+        const name = prompt('Campaign name:');
+        if(name) {
+          await fetch(API+'/campaigns', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+              name,
+              segment_id: '',
+              channel: 'whatsapp',
+              message_template: 'Hi {{name}}! Check out our latest offers!'
+            })
+          });
+          fetch(API+'/campaigns').then(r => r.json()).then(setCampaigns);
+        }
+      };
+
+      const sendCampaign = async (id) => {
+        if(confirm('Send this campaign?')) {
+          await fetch(API+'/campaigns/'+id+'/send', {method:'POST'});
+          fetch(API+'/campaigns').then(r => r.json()).then(setCampaigns);
+        }
+      };
+
+      const aiDraft = async () => {
+        const res = await fetch(API+'/ai/draft-message', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:{goal:'promotion', channel:'whatsapp'}
+        });
+        const data = await res.json();
+        alert(data.message);
+      };
+
+      return (
+        <div>
+          <h2 style={{fontSize:28, fontWeight:700, marginBottom:20}}>Campaigns</h2>
+          <div style={{marginBottom:20}}>
+            <button className="btn btn-primary" onClick={createCampaign}>+ Create Campaign</button>
+            <button className="btn btn-primary" style={{marginLeft:10}} onClick={aiDraft}>🤖 AI Draft</button>
+          </div>
+          <div className="card">
+            <table>
+              <thead><tr><th>Name</th><th>Channel</th><th>Status</th><th>Sent</th><th>Delivered</th><th>Opened</th><th>Actions</th></tr></thead>
+              <tbody>
+                {campaigns.map(c => (
+                  <tr key={c.id}>
+                    <td>{c.name}</td>
+                    <td><span className={'badge badge-' + c.channel}>{c.channel}</span></td>
+                    <td><span className={'badge ' + (c.status === 'sent' ? 'badge-success' : 'badge-warning')}>{c.status}</span></td>
+                    <td>{c.sent_count}</td>
+                    <td>{c.delivered_count}</td>
+                    <td>{c.opened_count}</td>
+                    <td>{c.status === 'draft' && <button className="btn btn-primary" onClick={() => sendCampaign(c.id)}>Send</button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function Analytics() {
+      const [campaigns, setCampaigns] = useState([]);
+      useEffect(() => { fetch(API+'/analytics/campaign-performance').then(r => r.json()).then(setCampaigns); }, []);
+      return (
+        <div>
+          <h2 style={{fontSize:28, fontWeight:700, marginBottom:20}}>Analytics</h2>
+          <div className="card">
+            <table>
+              <thead><tr><th>Campaign</th><th>Channel</th><th>Sent</th><th>Delivery Rate</th><th>Open Rate</th><th>Clicked</th></tr></thead>
+              <tbody>
+                {campaigns.map(c => (
+                  <tr key={c.id}>
+                    <td>{c.name}</td>
+                    <td><span className={'badge badge-' + c.channel}>{c.channel}</span></td>
+                    <td>{c.sent}</td>
+                    <td>{c.delivery_rate}%</td>
+                    <td>{c.open_rate}%</td>
+                    <td>{c.clicked}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
